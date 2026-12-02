@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import { Logo } from '@/components/TopBar';
 
 // Logged-in visitors are sent to /dashboard by proxy.ts.
 export default function Home() {
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-6 px-4">
+      <Logo />
       <p className="text-sm font-medium text-brand-700">For students who work as couriers</p>
       <h1 className="text-4xl font-semibold leading-tight">
         Track your shifts and stay under the student work-hour limit.

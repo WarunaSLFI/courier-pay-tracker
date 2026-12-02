@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dayOfYear, localDate, shiftHours, summarizeHours, weekStart } from './hours';
+import { addDays, dayOfYear, localDate, shiftHours, summarizeHours, weekStart, weeklyTotals } from './hours';
 
 const limits = { weeklyLimitHours: 30, yearlyLimitHours: 1560 };
 const shift = (start: string, end: string) => ({ startedAt: new Date(start), endedAt: new Date(end) });
@@ -64,5 +64,35 @@ describe('summarizeHours', () => {
   test('is "over" once the yearly limit is passed', () => {
     const big = shift('2026-02-01T00:00:00Z', '2026-04-08T00:00:00Z'); // 1,608 h
     expect(summarizeHours([big], limits, now).status).toBe('over');
+  });
+});
+
+describe('weeklyTotals', () => {
+  const now = new Date('2026-12-03T10:00:00Z'); // Thursday
+
+  test('returns one entry per week, oldest first, ending with this week', () => {
+    const weeks = weeklyTotals([], now, 4);
+    expect(weeks.map((w) => w.week)).toEqual(['2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30']);
+    expect(weeks.every((w) => w.hours === 0)).toBe(true);
+  });
+
+  test('adds shifts to the week they started in and ignores older ones', () => {
+    const weeks = weeklyTotals(
+      [
+        shift('2026-12-01T15:00:00Z', '2026-12-01T19:00:00Z'), // this week, 4 h
+        shift('2026-11-24T15:00:00Z', '2026-11-24T17:30:00Z'), // last week, 2.5 h
+        shift('2026-01-05T10:00:00Z', '2026-01-05T12:00:00Z'), // too old
+      ],
+      now,
+      2,
+    );
+    expect(weeks).toEqual([
+      { week: '2026-11-23', hours: 2.5 },
+      { week: '2026-11-30', hours: 4 },
+    ]);
+  });
+
+  test('addDays crosses month and year boundaries', () => {
+    expect(addDays('2026-12-28', 7)).toBe('2027-01-04');
   });
 });
