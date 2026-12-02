@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                String   @id @default(cuid())
+  email             String   @unique
+  name              String
+  passwordHash      String
+  // Student work-hour limits (study permit: 30 h/week on average, 1,560 h/year)
+  weeklyLimitHours  Int      @default(30)
+  yearlyLimitHours  Int      @default(1560)
+  createdAt         DateTime @default(now())
+
+  jobs   Job[]
+  shifts Shift[]
+}
+
+// A place you work, e.g. "Wolt" or "Newspaper delivery".
+model Job {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  isCourier Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shifts Shift[]
+
+  @@unique([userId, name])
+}
+
+// One work session: when it started and ended.
+model Shift {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  startedAt DateTime
+  endedAt   DateTime
+  km        Decimal? @db.Decimal(8, 1)
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+}
