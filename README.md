@@ -2,6 +2,9 @@
 
 A web app for students who work as delivery couriers. Log your shifts from every job and see how many hours you have worked this week and this year — and how much you can still work before you hit the student work-hour limit (30 h a week on average, 1,560 h a year).
 
+**Live demo:** https://courier-pay-tracker-production.up.railway.app
+(it sleeps when idle, so the first load can take a few seconds)
+
 > Work in progress. Next up: pay and real €/hour per shift, then costs and receipts.
 
 ## Features
