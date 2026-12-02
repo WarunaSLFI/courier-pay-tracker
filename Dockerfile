@@ -6,6 +6,9 @@ COPY prisma ./prisma
 COPY prisma.config.ts ./
 RUN npm ci
 COPY . .
+# Placeholder so the build can load the db module. The build never connects;
+# the real URL is set at runtime and this stage is not in the final image.
+ENV DATABASE_URL=postgres://build:build@localhost:5432/build
 RUN npm run build
 
 FROM node:22-alpine
