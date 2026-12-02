@@ -59,13 +59,23 @@ export function ShiftForm({ jobs }: { jobs: Job[] }) {
     <form action={submit} className="grid gap-3 sm:grid-cols-2" noValidate>
       <label className="space-y-1">
         <span className="text-sm font-medium">Job</span>
-        <select name="jobId" className={field} defaultValue={jobs[0]?.id}>
-          {jobs.map((job) => (
-            <option key={job.id} value={job.id}>
-              {job.name}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select name="jobId" className={`${field} appearance-none pr-10`} defaultValue={jobs[0]?.id}>
+            {jobs.map((job) => (
+              <option key={job.id} value={job.id}>
+                {job.name}
+              </option>
+            ))}
+          </select>
+          {/* Own arrow, so it sits with some space from the edge like the other fields' icons */}
+          <svg
+            aria-hidden
+            viewBox="0 0 20 20"
+            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500"
+          >
+            <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
       </label>
       <label className="space-y-1">
         <span className="text-sm font-medium">Km driven (optional)</span>
