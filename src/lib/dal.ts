@@ -26,7 +26,7 @@ export async function getJobs(userId: string) {
 export async function getShifts(userId: string, since: Date) {
   return db.shift.findMany({
     where: { userId, startedAt: { gte: since } },
-    include: { job: { select: { name: true } } },
+    include: { job: { select: { name: true, isCourier: true } } },
     orderBy: { startedAt: 'desc' },
   });
 }

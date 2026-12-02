@@ -103,3 +103,31 @@ export function summarizeHours(
     status,
   };
 }
+
+/** Adds days to a "YYYY-MM-DD" date. */
+export function addDays(dateStr: string, days: number): string {
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export type WeekTotal = { week: string; hours: number };
+
+/** Hours per week for the last `weeks` weeks (oldest first), including the current week. */
+export function weeklyTotals(
+  shifts: ShiftTimes[],
+  now: Date,
+  weeks = 8,
+  timeZone = APP_TIME_ZONE,
+): WeekTotal[] {
+  const thisWeek = weekStart(localDate(now, timeZone));
+  const totals = new Map<string, number>();
+  for (let i = weeks - 1; i >= 0; i--) totals.set(addDays(thisWeek, -7 * i), 0);
+
+  for (const shift of shifts) {
+    const week = weekStart(localDate(shift.startedAt, timeZone));
+    if (totals.has(week)) totals.set(week, totals.get(week)! + shiftHours(shift));
+  }
+
+  return [...totals].map(([week, hours]) => ({ week, hours: round1(hours) }));
+}
