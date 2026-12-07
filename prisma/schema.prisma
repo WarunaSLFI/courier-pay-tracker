@@ -15,10 +15,14 @@ model User {
   // Student work-hour limits (study permit: 30 h/week on average, 1,560 h/year)
   weeklyLimitHours  Int      @default(30)
   yearlyLimitHours  Int      @default(1560)
+  // One-click demo account with sample data. Each visitor gets their own; deleted after a day.
+  isDemo            Boolean  @default(false)
   createdAt         DateTime @default(now())
 
   jobs   Job[]
   shifts Shift[]
+
+  @@index([isDemo, createdAt])
 }
 
 // A place you work, e.g. "Wolt" or "Newspaper delivery".

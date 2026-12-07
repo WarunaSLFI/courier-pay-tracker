@@ -6,7 +6,7 @@ A web app for students who work as delivery couriers. Log your shifts from every
 
 I work as a courier while I study, so I built the tool I needed.
 
-**[Try the live demo](https://courier-pay-tracker-production.up.railway.app)** · create an account in a few seconds. It sleeps when idle, so the first load can take a few seconds.
+**[Try the live demo](https://courier-pay-tracker-production.up.railway.app)** · click **Try the demo** for an account with four months of sample shifts, or create your own. It sleeps when idle, so the first load can take a few seconds.
 
 **Stack:** Next.js 16 (App Router, Server Actions) · React 19 · TypeScript · PostgreSQL · Prisma · Tailwind CSS · Vitest · Playwright · Docker · GitHub Actions
 
@@ -31,6 +31,7 @@ I work as a courier while I study, so I built the tool I needed.
 - **Shifts** with start and end time, km driven and a note, grouped by week. Edit or delete any shift later.
 - **Last 8 weeks** chart with the 30 h line
 - **Accounts:** sign up and log in. Each user can only see and change their own data.
+- **One-click demo:** a private demo account with four months of sample shifts, deleted after a day
 - Works on phones
 
 ## Architecture
@@ -62,6 +63,7 @@ flowchart LR
 | `src/lib/hours.ts` | Week, year and pace calculations. Pure functions, unit tested. |
 | `src/lib/pay.ts` | Pay totals and € per hour. Pure functions, unit tested. |
 | `src/lib/schemas.ts` | zod validation for the shift form, unit tested |
+| `src/lib/demo.ts` | Sample shifts for the demo account. Pure functions, unit tested. |
 | `src/lib/dal.ts` | Data access layer. Every query is filtered by the logged-in user. |
 | `src/app/actions/` | Server Actions for auth and shifts (add, edit, delete) |
 | `prisma/` | Schema and versioned migrations |
@@ -74,6 +76,7 @@ flowchart LR
 - **No pay is not the same as €0.** An empty pay field is saved as `NULL`. Shifts without pay are left out of € per hour (the dashboard says how many), so a forgotten field doesn't make your rate look worse. A shift that really paid €0 still counts.
 - **€ per hour counts all time on shift.** Waiting between orders is part of the job, so the rate is pay ÷ shift length, not pay per order.
 - **Pure functions for the rules.** All the hour and pay rules are plain TypeScript with no database or framework code, so they are easy to test and easy to read.
+- **A demo account for each visitor.** "Try the demo" creates a fresh account with the same sample shifts (generated from a fixed seed, relative to today), so visitors can add, edit and delete freely without changing what anyone else sees. Demo accounts are deleted after a day, at most 50 exist at a time, and they have no usable password.
 - **Security by default.** Passwords are hashed with bcrypt. The session is a signed JWT in an HttpOnly cookie that only holds the user id. Every read and write is filtered by that user id, and the login error never tells whether an email exists.
 - **No tax advice.** The app only shows the numbers you enter. Pay is labelled "before tax".
 
@@ -81,9 +84,9 @@ flowchart LR
 
 | Layer | Tool | What it covers |
 | --- | --- | --- |
-| Unit | Vitest | Hours, weeks and pace (time zones and year boundaries), pay totals in cents, € per hour, form validation |
-| End-to-end | Playwright | Sign up, log in and out, adding, editing and deleting shifts with pay, validation messages, users only seeing and changing their own data. On a desktop and a phone viewport. |
-| Accessibility | axe + Playwright | No serious WCAG 2.1 AA problems on the landing, login, sign-up and dashboard pages. These checks found two real problems (button contrast and a link label), which are fixed. |
+| Unit | Vitest | Hours, weeks and pace (time zones and year boundaries), pay totals in cents, € per hour, form validation, the demo sample data |
+| End-to-end | Playwright | Sign up, log in and out, the one-click demo (each visitor gets their own copy), adding, editing and deleting shifts with pay, validation messages, users only seeing and changing their own data. On a desktop and a phone viewport. |
+| Accessibility | axe + Playwright | No serious WCAG 2.1 AA problems on the landing, login, sign-up, dashboard and demo dashboard pages. These checks found two real problems (button contrast and a link label), which are fixed. |
 
 GitHub Actions runs lint, unit tests and the production build on every push, then the end-to-end tests against that build and a real PostgreSQL database.
 
@@ -119,7 +122,6 @@ The `Dockerfile` builds the app and runs `prisma migrate deploy` before starting
 ## Roadmap
 
 - Costs and receipts (fuel, parking, phone), so € per hour can show what is left after work costs
-- A one-click demo account with sample data
 
 ## License
 

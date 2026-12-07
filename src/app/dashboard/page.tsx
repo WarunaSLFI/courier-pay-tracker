@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { leaveDemo } from '@/app/actions/demo';
 import { AddJobForm } from '@/components/AddJobForm';
 import { HoursCard } from '@/components/HoursCard';
 import { PayCard } from '@/components/PayCard';
@@ -53,6 +54,20 @@ export default async function DashboardPage() {
           <h1 className="text-2xl font-semibold">Hi {user.name.split(' ')[0]} 👋</h1>
           <p className="text-sm text-neutral-600">Here are your work hours and pay.</p>
         </div>
+
+        {user.isDemo && (
+          <section aria-label="Demo account" className="rounded-md border border-brand-100 bg-brand-50 p-4 text-sm">
+            <p>
+              <span className="font-semibold">This is a demo account</span> with sample shifts. Add, edit or delete
+              shifts as you like: only you see your changes, and the account is deleted after a day.
+            </p>
+            <form action={leaveDemo} className="mt-2">
+              <button className="font-medium text-brand-700 underline underline-offset-2 hover:text-neutral-900">
+                Leave the demo and create your own account
+              </button>
+            </form>
+          </section>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <HoursCard

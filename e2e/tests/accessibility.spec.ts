@@ -22,3 +22,10 @@ test('the dashboard with shifts has no serious accessibility problems', async ({
   await expect(page.getByText('Accessibility check')).toBeVisible();
   await expectNoSeriousViolations(page);
 });
+
+test('the demo dashboard has no serious accessibility problems', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try the demo' }).click();
+  await expect(page.getByRole('region', { name: 'Demo account' })).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
