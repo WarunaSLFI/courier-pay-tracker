@@ -127,3 +127,38 @@ export function demoShifts(now: Date, seed = 2026): DemoShift[] {
   for (const shift of done.filter((s) => s.job === 'courier').slice(-2)) shift.pay = null;
   return done;
 }
+
+export type DemoCost = { date: string; category: string; amount: number; reimbursed: boolean; note: string };
+
+/**
+ * Work costs to go with the demo shifts: fuel every Friday, parking every other Saturday,
+ * the phone bill on the 1st of each month and one thermal bag the employer paid back.
+ * Only days up to today (Helsinki time).
+ */
+export function demoCosts(now: Date, seed = 2027): DemoCost[] {
+  const random = seededRandom(seed);
+  const today = localDate(now);
+  const firstMonday = addDays(weekStart(today), -7 * (DEMO_WEEKS - 1));
+  const costs: DemoCost[] = [];
+
+  for (let week = 0; week < DEMO_WEEKS; week++) {
+    const monday = addDays(firstMonday, 7 * week);
+    costs.push({ date: addDays(monday, 4), category: 'fuel', amount: round2(25 + random() * 20), reimbursed: false, note: 'Neste' });
+    if (week % 2 === 1) {
+      costs.push({ date: addDays(monday, 5), category: 'parking', amount: round2(2 + random() * 4), reimbursed: false, note: 'City centre' });
+    }
+    for (let day = 0; day < 7; day++) {
+      const date = addDays(monday, day);
+      if (date.endsWith('-01')) costs.push({ date, category: 'phone', amount: 19.9, reimbursed: false, note: 'Phone and data plan' });
+    }
+  }
+  costs.push({
+    date: addDays(firstMonday, 7 * (DEMO_WEEKS - 6) + 2),
+    category: 'equipment',
+    amount: 39,
+    reimbursed: true,
+    note: 'Thermal bag',
+  });
+
+  return costs.filter((c) => c.date <= today).sort((a, b) => a.date.localeCompare(b.date));
+}

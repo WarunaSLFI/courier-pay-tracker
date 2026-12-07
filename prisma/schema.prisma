@@ -21,6 +21,7 @@ model User {
 
   jobs   Job[]
   shifts Shift[]
+  costs  Cost[]
 
   @@index([isDemo, createdAt])
 }
@@ -56,4 +57,23 @@ model Shift {
   job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@index([userId, startedAt])
+}
+
+// Money spent on the job: fuel, parking, phone and so on.
+model Cost {
+  id         String   @id @default(cuid())
+  userId     String
+  // The day it was paid (a calendar date, no time).
+  date       DateTime @db.Date
+  // fuel, parking, phone, maintenance, equipment or other (checked in src/lib/schemas.ts)
+  category   String
+  amount     Decimal  @db.Decimal(8, 2)
+  // Paid back by the employer: shown in the list, but not taken off the pay.
+  reimbursed Boolean  @default(false)
+  note       String   @default("")
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
 }

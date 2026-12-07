@@ -93,7 +93,7 @@ export function ShiftForm({ jobs, shift, label, onDone }: Props) {
     <form
       action={submit}
       className="grid gap-3 sm:grid-cols-2"
-      aria-label={editing ? `Edit ${label ?? 'shift'}` : undefined}
+      aria-label={editing ? `Edit ${label ?? 'shift'}` : 'Add a shift'}
       noValidate
     >
       {shift && <input type="hidden" name="id" value={shift.id} />}

@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import { leaveDemo } from '@/app/actions/demo';
 import { AddJobForm } from '@/components/AddJobForm';
+import { CostForm } from '@/components/CostForm';
+import { CostList } from '@/components/CostList';
 import { HoursCard } from '@/components/HoursCard';
 import { PayCard } from '@/components/PayCard';
 import { ShiftForm } from '@/components/ShiftForm';
 import { ShiftList } from '@/components/ShiftList';
 import { TopBar } from '@/components/TopBar';
 import { WeeklyChart } from '@/components/WeeklyChart';
-import { getCurrentUser, getJobs, getShifts } from '@/lib/dal';
+import { getCosts, getCurrentUser, getJobs, getShifts } from '@/lib/dal';
 import { localDate, summarizeHours, weeklyTotals, type HoursSummary } from '@/lib/hours';
 import { summarizePay } from '@/lib/pay';
 
@@ -33,7 +35,12 @@ export default async function DashboardPage() {
   const chartStart = now.getTime() - (CHART_WEEKS * 7 + 1) * 86_400_000;
   const since = new Date(Math.min(yearStart, chartStart));
 
-  const [jobs, rows] = await Promise.all([getJobs(user.id), getShifts(user.id, since)]);
+  const thisYear = localDate(now).slice(0, 4);
+  const [jobs, rows, costs] = await Promise.all([
+    getJobs(user.id),
+    getShifts(user.id, since),
+    getCosts(user.id, `${thisYear}-01-01`),
+  ]);
   // Prisma returns money and km as Decimal; the math and the edit form work on plain numbers.
   const shifts = rows.map((s) => ({
     ...s,
@@ -41,9 +48,8 @@ export default async function DashboardPage() {
     km: s.km === null ? null : s.km.toNumber(),
   }));
   const summary = summarizeHours(shifts, user, now);
-  const pay = summarizePay(shifts, now);
+  const pay = summarizePay(shifts, now, { costs });
   const weeks = weeklyTotals(shifts, now, CHART_WEEKS);
-  const thisYear = localDate(now).slice(0, 4);
   const yearShifts = shifts.filter((s) => localDate(s.startedAt).startsWith(thisYear));
 
   return (
@@ -96,7 +102,8 @@ export default async function DashboardPage() {
             <PayCard label={`Pay this year (${thisYear})`} totals={pay.year} />
           </div>
           <p className="text-xs text-neutral-600">
-            Pay is before tax, as you entered it. Per hour counts all time on shift, waiting included.
+            Pay is before tax, as you entered it. Per hour counts all time on shift, waiting included. Costs that
+            were paid back are not taken off.
           </p>
         </div>
 
@@ -107,6 +114,14 @@ export default async function DashboardPage() {
           <ShiftForm jobs={jobs} />
           <div className="border-t border-neutral-100 pt-4">
             <AddJobForm />
+          </div>
+        </section>
+
+        <section className="space-y-4 rounded-md border border-neutral-200 bg-white p-5">
+          <h2 className="text-lg font-semibold">Work costs</h2>
+          <CostForm />
+          <div className="border-t border-neutral-100 pt-4">
+            <CostList costs={costs} year={thisYear} />
           </div>
         </section>
 

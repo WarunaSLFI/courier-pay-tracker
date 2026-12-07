@@ -30,3 +30,16 @@ export async function getShifts(userId: string, since: Date) {
     orderBy: { startedAt: 'desc' },
   });
 }
+
+/** Costs from `from` (a "YYYY-MM-DD" day) up to, but not including, `to`. */
+export async function getCosts(userId: string, from: string, to?: string) {
+  const rows = await db.cost.findMany({
+    where: {
+      userId,
+      date: { gte: new Date(`${from}T00:00:00Z`), ...(to ? { lt: new Date(`${to}T00:00:00Z`) } : {}) },
+    },
+    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+  });
+  // Prisma gives a DATE as midnight UTC and money as Decimal; the app works with "YYYY-MM-DD" and numbers.
+  return rows.map((c) => ({ ...c, date: c.date.toISOString().slice(0, 10), amount: c.amount.toNumber() }));
+}

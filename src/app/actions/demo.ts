@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { redirect } from 'next/navigation';
 import { db } from '@/lib/db';
-import { DEMO_JOBS, demoShifts, type DemoJobKey } from '@/lib/demo';
+import { DEMO_JOBS, demoCosts, demoShifts, type DemoJobKey } from '@/lib/demo';
 import { createSession, deleteSession, readSession } from '@/lib/session';
 
 // Every "Try the demo" click gets its own account with the same sample shifts, so visitors
@@ -45,8 +45,12 @@ export async function startDemo() {
     DEMO_JOBS.map(({ key, name }) => [key, user.jobs.find((job) => job.name === name)!.id]),
   ) as Record<DemoJobKey, string>;
 
+  const now = new Date();
   await db.shift.createMany({
-    data: demoShifts(new Date()).map(({ job, ...shift }) => ({ ...shift, userId: user.id, jobId: jobIds[job] })),
+    data: demoShifts(now).map(({ job, ...shift }) => ({ ...shift, userId: user.id, jobId: jobIds[job] })),
+  });
+  await db.cost.createMany({
+    data: demoCosts(now).map(({ date, ...cost }) => ({ ...cost, date: new Date(`${date}T00:00:00Z`), userId: user.id })),
   });
 
   await createSession(user.id, DEMO_SESSION_DAYS);

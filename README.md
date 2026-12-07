@@ -27,6 +27,7 @@ I work as a courier while I study, so I built the tool I needed.
 
 - **Hours against the limit:** week and year totals with progress bars, and a warning when your pace would take you over 1,560 h this year
 - **Pay and € per hour:** enter what a shift paid (before tax, tips included) and see € per hour for each shift, each week and the whole year
+- **Work costs:** log fuel, parking, phone and other costs, see € per hour after costs next to € per hour before, and download the year's costs as a CSV file. Costs your employer paid back are listed but not taken off.
 - **Several jobs:** e.g. Wolt plus newspaper delivery. All of them count towards the same limit.
 - **Shifts** with start and end time, km driven and a note, grouped by week. Edit or delete any shift later.
 - **Last 8 weeks** chart with the 30 h line
@@ -45,8 +46,8 @@ flowchart LR
   subgraph Server["Next.js server"]
     Proxy["proxy.ts<br/>quick session check"]
     RSC["Server Components<br/>read data"]
-    Actions["Server Actions<br/>add / edit / delete"]
-    Lib["src/lib<br/>hours.ts, pay.ts (pure)<br/>schemas.ts (zod)<br/>dal.ts (data access)"]
+    Actions["Server Actions<br/>shifts and costs"]
+    Lib["src/lib<br/>hours.ts, pay.ts, costs.ts (pure)<br/>schemas.ts (zod)<br/>dal.ts (data access)"]
   end
 
   DB[("PostgreSQL")]
@@ -63,6 +64,7 @@ flowchart LR
 | `src/lib/hours.ts` | Week, year and pace calculations. Pure functions, unit tested. |
 | `src/lib/pay.ts` | Pay totals and € per hour. Pure functions, unit tested. |
 | `src/lib/schemas.ts` | zod validation for the shift form, unit tested |
+| `src/lib/costs.ts` | Cost categories and the CSV export, unit tested |
 | `src/lib/demo.ts` | Sample shifts for the demo account. Pure functions, unit tested. |
 | `src/lib/dal.ts` | Data access layer. Every query is filtered by the logged-in user. |
 | `src/app/actions/` | Server Actions for auth and shifts (add, edit, delete) |
@@ -74,6 +76,8 @@ flowchart LR
 - **Times in UTC, weeks in Helsinki time.** Shifts are stored as exact moments. Weeks (Monday to Sunday) and years are worked out in `Europe/Helsinki`, so a shift at 00:30 on Monday belongs to the new week even though it is still Sunday in UTC. The tests cover this.
 - **Money is added in whole cents.** Pay is stored as `DECIMAL(8,2)` and summed as integers, so €0.10 + €0.20 is exactly €0.30.
 - **No pay is not the same as €0.** An empty pay field is saved as `NULL`. Shifts without pay are left out of € per hour (the dashboard says how many), so a forgotten field doesn't make your rate look worse. A shift that really paid €0 still counts.
+- **Costs are taken off by date, not by shift.** A fuel receipt belongs to the week and year it was paid in. € per hour after costs is (pay − costs not paid back) ÷ hours on shift, and can go below zero if costs are higher than pay.
+- **The CSV export is safe to open in a spreadsheet.** Notes that start like a formula (`=`, `+`, `-`, `@`) get a leading apostrophe, so a cell can't run anything.
 - **€ per hour counts all time on shift.** Waiting between orders is part of the job, so the rate is pay ÷ shift length, not pay per order.
 - **Pure functions for the rules.** All the hour and pay rules are plain TypeScript with no database or framework code, so they are easy to test and easy to read.
 - **A demo account for each visitor.** "Try the demo" creates a fresh account with the same sample shifts (generated from a fixed seed, relative to today), so visitors can add, edit and delete freely without changing what anyone else sees. Demo accounts are deleted after a day, at most 50 exist at a time, and they have no usable password.
@@ -84,8 +88,8 @@ flowchart LR
 
 | Layer | Tool | What it covers |
 | --- | --- | --- |
-| Unit | Vitest | Hours, weeks and pace (time zones and year boundaries), pay totals in cents, € per hour, form validation, the demo sample data |
-| End-to-end | Playwright | Sign up, log in and out, the one-click demo (each visitor gets their own copy), adding, editing and deleting shifts with pay, validation messages, users only seeing and changing their own data. On a desktop and a phone viewport. |
+| Unit | Vitest | Hours, weeks and pace (time zones and year boundaries), pay totals in cents, € per hour, form validation, costs and € per hour after costs, the CSV export, the demo sample data |
+| End-to-end | Playwright | Sign up, log in and out, the one-click demo (each visitor gets their own copy), adding, editing and deleting shifts with pay, adding and deleting costs and the CSV download, validation messages, users only seeing and changing their own data. On a desktop and a phone viewport. |
 | Accessibility | axe + Playwright | No serious WCAG 2.1 AA problems on the landing, login, sign-up, dashboard and demo dashboard pages. These checks found two real problems (button contrast and a link label), which are fixed. |
 
 GitHub Actions runs lint, unit tests and the production build on every push, then the end-to-end tests against that build and a real PostgreSQL database.
@@ -121,7 +125,7 @@ The `Dockerfile` builds the app and runs `prisma migrate deploy` before starting
 
 ## Roadmap
 
-- Costs and receipts (fuel, parking, phone), so € per hour can show what is left after work costs
+- Receipt photos for costs
 
 ## License
 
