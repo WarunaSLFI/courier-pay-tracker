@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",
-    "test": "vitest run",
+    "test": "vitest run --dir src",
     "db:migrate": "prisma migrate dev"
   },
   "dependencies": {
