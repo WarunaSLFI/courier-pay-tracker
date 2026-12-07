@@ -19,7 +19,7 @@ export function TopBar({ name }: { name: string }) {
   return (
     <header className="border-b border-neutral-200 bg-white">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-        <Link href="/dashboard" aria-label="Courier Pay Tracker home">
+        <Link href="/dashboard">
           <Logo />
         </Link>
         <div className="flex items-center gap-3">
