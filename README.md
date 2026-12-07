@@ -1,45 +1,88 @@
 # Courier Pay Tracker
 
-A web app for students who work as delivery couriers. Log your shifts from every job and see how many hours you have worked this week and this year — and how much you can still work before you hit the student work-hour limit (30 h a week on average, 1,560 h a year).
+[![CI](https://github.com/WarunaSLFI/courier-pay-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/WarunaSLFI/courier-pay-tracker/actions/workflows/ci.yml)
 
-**Live demo:** https://courier-pay-tracker-production.up.railway.app
-(it sleeps when idle, so the first load can take a few seconds)
+A web app for students who work as delivery couriers. Log your shifts from every job and see how many hours you have worked this week and this year, how much you can still work before you hit the student work-hour limit (30 h a week on average, 1,560 h a year), and what each shift really paid per hour.
 
-> Work in progress. Next up: pay and real €/hour per shift, then costs and receipts.
+I work as a courier while I study, so I built the tool I needed.
+
+**[Try the live demo](https://courier-pay-tracker-production.up.railway.app)** · create an account in a few seconds. It sleeps when idle, so the first load can take a few seconds.
+
+**Stack:** Next.js 16 (App Router, Server Actions) · React 19 · TypeScript · PostgreSQL · Prisma · Tailwind CSS · Vitest · Playwright · Docker · GitHub Actions
+
+## Screenshots
+
+<p>
+  <a href="./docs/screenshots/dashboard.png"><img src="./docs/screenshots/dashboard.png" alt="Dashboard with hours this week and this year against the limits, pay this week and this year with € per hour, and a chart of the last 8 weeks" width="610"></a>
+  <a href="./docs/screenshots/mobile.png"><img src="./docs/screenshots/mobile.png" alt="The dashboard on a phone" width="220"></a>
+</p>
+<p>
+  <a href="./docs/screenshots/shifts.png"><img src="./docs/screenshots/shifts.png" alt="Add a shift form with job, pay, start, end, km and note, above the list of shifts grouped by week with hours, pay and € per hour" width="610"></a>
+</p>
 
 ## Features
 
-- Sign up / log in (passwords hashed with bcrypt, session in a signed HttpOnly cookie)
-- Several jobs per user (e.g. Wolt + another part-time job)
-- Add and delete shifts with start/end time, km driven and a note
-- Week and year hour totals with progress bars
-- Pace warning when you are on track to go over the yearly limit
-- Each user can only see and change their own data
+- **Hours against the limit:** week and year totals with progress bars, and a warning when your pace would take you over 1,560 h this year
+- **Pay and € per hour:** enter what a shift paid (before tax, tips included) and see € per hour for each shift, each week and the whole year
+- **Several jobs:** e.g. Wolt plus newspaper delivery. All of them count towards the same limit.
+- **Shifts** with start and end time, km driven and a note, grouped by week
+- **Last 8 weeks** chart with the 30 h line
+- **Accounts:** sign up and log in. Each user can only see and change their own data.
+- Works on phones
 
-## Tech stack
+## Architecture
 
-| Part | Tools |
+```mermaid
+flowchart LR
+  subgraph Browser
+    Pages["Pages and forms<br/>src/app, src/components"]
+  end
+
+  subgraph Server["Next.js server"]
+    Proxy["proxy.ts<br/>quick session check"]
+    RSC["Server Components<br/>read data"]
+    Actions["Server Actions<br/>add / delete"]
+    Lib["src/lib<br/>hours.ts, pay.ts (pure)<br/>schemas.ts (zod)<br/>dal.ts (data access)"]
+  end
+
+  DB[("PostgreSQL")]
+
+  Pages --> Proxy --> RSC
+  Pages -- "form posts" --> Actions
+  RSC --> Lib
+  Actions --> Lib
+  Lib -- Prisma --> DB
+```
+
+| Folder or file | What it does |
 | --- | --- |
-| Frontend + backend | Next.js 16 (App Router, Server Actions), React 19, TypeScript |
-| Styling | Tailwind CSS 4 |
-| Database | PostgreSQL 17, Prisma 7 |
-| Validation | zod |
-| Auth | jose (JWT), bcryptjs |
-| Tests | Vitest |
-| CI / hosting | GitHub Actions, Docker, Railway |
+| `src/lib/hours.ts` | Week, year and pace calculations. Pure functions, unit tested. |
+| `src/lib/pay.ts` | Pay totals and € per hour. Pure functions, unit tested. |
+| `src/lib/schemas.ts` | zod validation for the shift form, unit tested |
+| `src/lib/dal.ts` | Data access layer. Every query is filtered by the logged-in user. |
+| `src/app/actions/` | Server Actions for auth and shifts |
+| `prisma/` | Schema and versioned migrations |
+| `e2e/` | Playwright end-to-end and accessibility tests |
 
-## How it works
+## Design decisions
 
-```
-Browser ──► proxy.ts (quick session check)
-        ──► Server Components (read data)  ──► Prisma ──► PostgreSQL
-        ──► Server Actions (add/delete)    ──► zod validation ──► Prisma
-```
+- **Times in UTC, weeks in Helsinki time.** Shifts are stored as exact moments. Weeks (Monday to Sunday) and years are worked out in `Europe/Helsinki`, so a shift at 00:30 on Monday belongs to the new week even though it is still Sunday in UTC. The tests cover this.
+- **Money is added in whole cents.** Pay is stored as `DECIMAL(8,2)` and summed as integers, so €0.10 + €0.20 is exactly €0.30.
+- **No pay is not the same as €0.** An empty pay field is saved as `NULL`. Shifts without pay are left out of € per hour (the dashboard says how many), so a forgotten field doesn't make your rate look worse. A shift that really paid €0 still counts.
+- **€ per hour counts all time on shift.** Waiting between orders is part of the job, so the rate is pay ÷ shift length, not pay per order.
+- **Pure functions for the rules.** All the hour and pay rules are plain TypeScript with no database or framework code, so they are easy to test and easy to read.
+- **Security by default.** Passwords are hashed with bcrypt. The session is a signed JWT in an HttpOnly cookie that only holds the user id. Every read and write is filtered by that user id, and the login error never tells whether an email exists.
+- **No tax advice.** The app only shows the numbers you enter. Pay is labelled "before tax".
 
-- `src/lib/hours.ts` — the hour calculations (week, year, pace). Pure functions with unit tests.
-- `src/lib/dal.ts` — data access layer. Every query is filtered by the logged-in user.
-- `src/app/actions/` — server actions for auth and shifts.
-- Week and year boundaries are calculated in the `Europe/Helsinki` time zone.
+## Testing
+
+| Layer | Tool | What it covers |
+| --- | --- | --- |
+| Unit | Vitest | Hours, weeks and pace (time zones and year boundaries), pay totals in cents, € per hour, form validation |
+| End-to-end | Playwright | Sign up, log in and out, adding and deleting shifts with pay, validation messages, users only seeing their own data. On a desktop and a phone viewport. |
+| Accessibility | axe + Playwright | No serious WCAG 2.1 AA problems on the landing, login, sign-up and dashboard pages. These checks found two real problems (button contrast and a link label), which are fixed. |
+
+GitHub Actions runs lint, unit tests and the production build on every push, then the end-to-end tests against that build and a real PostgreSQL database.
 
 ## Run locally
 
@@ -56,12 +99,26 @@ npm run dev                   # http://localhost:3000
 Run the tests:
 
 ```bash
-npm test
+npm test                      # unit tests
+
+npm run build                 # the end-to-end tests use the production build
+cd e2e && npm ci && npx playwright install chromium
+npx playwright test           # starts the app on port 3100 by itself
 ```
 
 ## Deploy
 
 The `Dockerfile` builds the app and runs `prisma migrate deploy` before starting. Set these environment variables:
 
-- `DATABASE_URL` — PostgreSQL connection string. Add `?schema=name` to keep the tables in their own schema.
-- `SESSION_SECRET` — random string, at least 32 characters.
+- `DATABASE_URL`: PostgreSQL connection string. Add `?schema=name` to keep the tables in their own schema.
+- `SESSION_SECRET`: random string, at least 32 characters.
+
+## Roadmap
+
+- Costs and receipts (fuel, parking, phone), so € per hour can show what is left after work costs
+- A one-click demo account with sample data
+- Edit a shift after saving it
+
+## License
+
+[MIT](LICENSE)
