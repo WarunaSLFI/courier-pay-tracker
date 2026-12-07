@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { AddJobForm } from '@/components/AddJobForm';
 import { HoursCard } from '@/components/HoursCard';
+import { PayCard } from '@/components/PayCard';
 import { ShiftForm } from '@/components/ShiftForm';
 import { ShiftList } from '@/components/ShiftList';
 import { TopBar } from '@/components/TopBar';
 import { WeeklyChart } from '@/components/WeeklyChart';
 import { getCurrentUser, getJobs, getShifts } from '@/lib/dal';
 import { localDate, summarizeHours, weeklyTotals, type HoursSummary } from '@/lib/hours';
+import { summarizePay } from '@/lib/pay';
 
 export const metadata: Metadata = { title: 'Dashboard · Courier Pay Tracker' };
 
@@ -30,8 +32,11 @@ export default async function DashboardPage() {
   const chartStart = now.getTime() - (CHART_WEEKS * 7 + 1) * 86_400_000;
   const since = new Date(Math.min(yearStart, chartStart));
 
-  const [jobs, shifts] = await Promise.all([getJobs(user.id), getShifts(user.id, since)]);
+  const [jobs, rows] = await Promise.all([getJobs(user.id), getShifts(user.id, since)]);
+  // Prisma returns money as Decimal; the pay math works on plain numbers.
+  const shifts = rows.map((s) => ({ ...s, pay: s.pay === null ? null : s.pay.toNumber() }));
   const summary = summarizeHours(shifts, user, now);
+  const pay = summarizePay(shifts, now);
   const weeks = weeklyTotals(shifts, now, CHART_WEEKS);
   const thisYear = localDate(now).slice(0, 4);
   const yearShifts = shifts.filter((s) => localDate(s.startedAt).startsWith(thisYear));
@@ -42,7 +47,7 @@ export default async function DashboardPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:py-8">
         <div>
           <h1 className="text-2xl font-semibold">Hi {user.name.split(' ')[0]} 👋</h1>
-          <p className="text-sm text-neutral-600">Here are your work hours.</p>
+          <p className="text-sm text-neutral-600">Here are your work hours and pay.</p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -64,6 +69,16 @@ export default async function DashboardPage() {
             hint={yearHint(summary)}
             tone={summary.status}
           />
+        </div>
+
+        <div className="space-y-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <PayCard label="Pay this week" totals={pay.week} />
+            <PayCard label={`Pay this year (${thisYear})`} totals={pay.year} />
+          </div>
+          <p className="text-xs text-neutral-600">
+            Pay is before tax, as you entered it. Per hour counts all time on shift, waiting included.
+          </p>
         </div>
 
         <WeeklyChart weeks={weeks} limit={summary.weeklyLimit} />

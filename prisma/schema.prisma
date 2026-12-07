@@ -43,6 +43,8 @@ model Shift {
   startedAt DateTime
   endedAt   DateTime
   km        Decimal? @db.Decimal(8, 1)
+  // What the shift paid before tax, tips included (from the courier app). Optional.
+  pay       Decimal? @db.Decimal(8, 2)
   note      String   @default("")
   createdAt DateTime @default(now())
 

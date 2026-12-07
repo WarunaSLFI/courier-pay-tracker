@@ -4,26 +4,9 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getCurrentUser } from '@/lib/dal';
 import { db } from '@/lib/db';
+import { shiftSchema } from '@/lib/schemas';
 
 export type ShiftState = { error?: string; ok?: boolean } | undefined;
-
-const MAX_SHIFT_HOURS = 16;
-
-const shiftSchema = z
-  .object({
-    jobId: z.string().min(1, 'Choose a job'),
-    // Sent by the browser as ISO strings (converted from the user's local time)
-    startedAt: z.coerce.date({ message: 'Enter a valid start time' }),
-    endedAt: z.coerce.date({ message: 'Enter a valid end time' }),
-    km: z
-      .union([z.literal(''), z.coerce.number().min(0).max(2000)])
-      .transform((v) => (v === '' ? null : v)),
-    note: z.string().trim().max(200).default(''),
-  })
-  .refine((s) => s.endedAt > s.startedAt, { message: 'The shift must end after it starts' })
-  .refine((s) => s.endedAt.getTime() - s.startedAt.getTime() <= MAX_SHIFT_HOURS * 3_600_000, {
-    message: `A shift can be at most ${MAX_SHIFT_HOURS} hours`,
-  });
 
 export async function addShift(_prev: ShiftState, formData: FormData): Promise<ShiftState> {
   const user = await getCurrentUser();
