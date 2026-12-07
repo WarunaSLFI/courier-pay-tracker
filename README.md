@@ -10,6 +10,9 @@ I work as a courier while I study, so I built the tool I needed.
 
 **Stack:** Next.js 16 (App Router, Server Actions) · React 19 · TypeScript · PostgreSQL · Prisma · Tailwind CSS · Vitest · Playwright · Docker · GitHub Actions
 
+<p align="center"><img src="docs/demo.gif" alt="Logging in, adding a shift with pay, km and a note, and the hours and pay totals updating." width="760"></p>
+<p align="center"><em>Log a shift with its pay and see your hours, pay and € per hour update.</em></p>
+
 ## Screenshots
 
 <p>
