@@ -5,3 +5,4 @@ node_modules
 PLAN.md
 src/generated
 tsconfig.tsbuildinfo
+e2e

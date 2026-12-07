@@ -1,0 +1,13 @@
+{
+  "name": "courier-pay-tracker-e2e",
+  "private": true,
+  "description": "End-to-end and accessibility tests against the production build.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2"
+  }
+}
