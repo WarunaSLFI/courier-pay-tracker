@@ -18,11 +18,11 @@ function secretKey() {
   return new TextEncoder().encode(secret);
 }
 
-export async function encrypt(payload: SessionPayload) {
+export async function encrypt(payload: SessionPayload, days = MAX_AGE_DAYS) {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime(`${MAX_AGE_DAYS}d`)
+    .setExpirationTime(`${days}d`)
     .sign(secretKey());
 }
 
@@ -36,9 +36,9 @@ export async function decrypt(token: string | undefined): Promise<SessionPayload
   }
 }
 
-export async function createSession(userId: string) {
-  const expires = new Date(Date.now() + MAX_AGE_DAYS * 24 * 60 * 60 * 1000);
-  const token = await encrypt({ userId });
+export async function createSession(userId: string, days = MAX_AGE_DAYS) {
+  const expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  const token = await encrypt({ userId }, days);
   (await cookies()).set(COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
