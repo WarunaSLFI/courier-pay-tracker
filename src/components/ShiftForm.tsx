@@ -78,8 +78,16 @@ export function ShiftForm({ jobs }: { jobs: Job[] }) {
         </div>
       </label>
       <label className="space-y-1">
-        <span className="text-sm font-medium">Km driven (optional)</span>
-        <input name="km" type="number" min="0" step="0.1" inputMode="decimal" className={field} />
+        <span className="text-sm font-medium">Pay before tax, € (optional)</span>
+        <input
+          name="pay"
+          type="number"
+          min="0"
+          step="0.01"
+          inputMode="decimal"
+          className={field}
+          placeholder="e.g. 64.50, tips included"
+        />
       </label>
       <label className="space-y-1">
         <span className="text-sm font-medium">Start</span>
@@ -99,7 +107,11 @@ export function ShiftForm({ jobs }: { jobs: Job[] }) {
           onChange={(e) => setTimes((t) => ({ ...t, end: e.target.value }))}
         />
       </label>
-      <label className="space-y-1 sm:col-span-2">
+      <label className="space-y-1">
+        <span className="text-sm font-medium">Km driven (optional)</span>
+        <input name="km" type="number" min="0" step="0.1" inputMode="decimal" className={field} />
+      </label>
+      <label className="space-y-1">
         <span className="text-sm font-medium">Note (optional)</span>
         <input name="note" maxLength={200} className={field} placeholder="e.g. Lempäälä zone, rainy evening" />
       </label>

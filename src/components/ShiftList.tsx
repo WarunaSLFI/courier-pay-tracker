@@ -1,11 +1,13 @@
 import { deleteShift } from '@/app/actions/shifts';
 import { APP_TIME_ZONE, addDays, localDate, shiftHours, weekStart } from '@/lib/hours';
+import { formatEuro, hourlyRate, payTotals } from '@/lib/pay';
 
 type Shift = {
   id: string;
   startedAt: Date;
   endedAt: Date;
   km: { toString(): string } | null;
+  pay: number | null;
   note: string;
   job: { name: string; isCourier: boolean };
 };
@@ -29,6 +31,17 @@ function weekTitle(monday: string) {
   return `${short.format(start)} – ${short.format(end)}`;
 }
 
+/** "€64.50 · €16.13/h" */
+function ShiftPay({ pay, hours }: { pay: number; hours: number }) {
+  const rate = hourlyRate(pay, hours);
+  return (
+    <span className="text-sm text-neutral-700">
+      {formatEuro(pay)}
+      {rate !== null && <span className="text-neutral-500"> · {formatEuro(rate)}/h</span>}
+    </span>
+  );
+}
+
 /** Shifts grouped by week (newest first), each week with its total. */
 export function ShiftList({ shifts }: { shifts: Shift[] }) {
   if (shifts.length === 0) {
@@ -49,11 +62,15 @@ export function ShiftList({ shifts }: { shifts: Shift[] }) {
     <div className="space-y-5">
       {[...groups].map(([week, items]) => {
         const total = items.reduce((sum, s) => sum + shiftHours(s), 0);
+        const weekPay = payTotals(items);
         return (
           <div key={week}>
             <div className="flex items-baseline justify-between border-b border-neutral-200 pb-1">
               <h3 className="text-sm font-medium text-neutral-700">{weekTitle(week)}</h3>
-              <span className="text-sm font-medium">{total.toFixed(1)} h</span>
+              <span className="text-sm font-medium">
+                {total.toFixed(1)} h
+                {weekPay.shiftsWithoutPay < items.length && <span className="text-neutral-600"> · {formatEuro(weekPay.pay)}</span>}
+              </span>
             </div>
             <ul className="divide-y divide-neutral-100">
               {items.map((shift) => (
@@ -68,6 +85,7 @@ export function ShiftList({ shifts }: { shifts: Shift[] }) {
                         {shift.job.name}
                       </span>
                       <span className="font-medium">{shiftHours(shift).toFixed(1)} h</span>
+                      {shift.pay !== null && <ShiftPay pay={shift.pay} hours={shiftHours(shift)} />}
                       {shift.km !== null && (
                         <span className="text-sm text-neutral-500">{shift.km.toString()} km</span>
                       )}
