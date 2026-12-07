@@ -4,7 +4,7 @@
   --font-sans: var(--font-lato), system-ui, sans-serif;
   --color-brand-50: #eef7f4;
   --color-brand-100: #d5ece4;
-  --color-brand-500: #138a6b;
+  --color-brand-500: #12836a; /* white text on it passes WCAG AA (4.7:1) */
   --color-brand-600: #0f7158;
   --color-brand-700: #0c5a46;
 }
