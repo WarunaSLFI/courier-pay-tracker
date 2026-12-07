@@ -28,7 +28,7 @@ I work as a courier while I study, so I built the tool I needed.
 - **Hours against the limit:** week and year totals with progress bars, and a warning when your pace would take you over 1,560 h this year
 - **Pay and € per hour:** enter what a shift paid (before tax, tips included) and see € per hour for each shift, each week and the whole year
 - **Several jobs:** e.g. Wolt plus newspaper delivery. All of them count towards the same limit.
-- **Shifts** with start and end time, km driven and a note, grouped by week
+- **Shifts** with start and end time, km driven and a note, grouped by week. Edit or delete any shift later.
 - **Last 8 weeks** chart with the 30 h line
 - **Accounts:** sign up and log in. Each user can only see and change their own data.
 - Works on phones
@@ -44,7 +44,7 @@ flowchart LR
   subgraph Server["Next.js server"]
     Proxy["proxy.ts<br/>quick session check"]
     RSC["Server Components<br/>read data"]
-    Actions["Server Actions<br/>add / delete"]
+    Actions["Server Actions<br/>add / edit / delete"]
     Lib["src/lib<br/>hours.ts, pay.ts (pure)<br/>schemas.ts (zod)<br/>dal.ts (data access)"]
   end
 
@@ -63,7 +63,7 @@ flowchart LR
 | `src/lib/pay.ts` | Pay totals and € per hour. Pure functions, unit tested. |
 | `src/lib/schemas.ts` | zod validation for the shift form, unit tested |
 | `src/lib/dal.ts` | Data access layer. Every query is filtered by the logged-in user. |
-| `src/app/actions/` | Server Actions for auth and shifts |
+| `src/app/actions/` | Server Actions for auth and shifts (add, edit, delete) |
 | `prisma/` | Schema and versioned migrations |
 | `e2e/` | Playwright end-to-end and accessibility tests |
 
@@ -82,7 +82,7 @@ flowchart LR
 | Layer | Tool | What it covers |
 | --- | --- | --- |
 | Unit | Vitest | Hours, weeks and pace (time zones and year boundaries), pay totals in cents, € per hour, form validation |
-| End-to-end | Playwright | Sign up, log in and out, adding and deleting shifts with pay, validation messages, users only seeing their own data. On a desktop and a phone viewport. |
+| End-to-end | Playwright | Sign up, log in and out, adding, editing and deleting shifts with pay, validation messages, users only seeing and changing their own data. On a desktop and a phone viewport. |
 | Accessibility | axe + Playwright | No serious WCAG 2.1 AA problems on the landing, login, sign-up and dashboard pages. These checks found two real problems (button contrast and a link label), which are fixed. |
 
 GitHub Actions runs lint, unit tests and the production build on every push, then the end-to-end tests against that build and a real PostgreSQL database.
@@ -120,7 +120,6 @@ The `Dockerfile` builds the app and runs `prisma migrate deploy` before starting
 
 - Costs and receipts (fuel, parking, phone), so € per hour can show what is left after work costs
 - A one-click demo account with sample data
-- Edit a shift after saving it
 
 ## License
 

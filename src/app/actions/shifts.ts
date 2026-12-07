@@ -22,6 +22,24 @@ export async function addShift(_prev: ShiftState, formData: FormData): Promise<S
   return { ok: true };
 }
 
+export async function updateShift(_prev: ShiftState, formData: FormData): Promise<ShiftState> {
+  const user = await getCurrentUser();
+  const id = String(formData.get('id') ?? '');
+  const parsed = shiftSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  // The job must belong to this user.
+  const job = await db.job.findFirst({ where: { id: parsed.data.jobId, userId: user.id } });
+  if (!job) return { error: 'Choose a job' };
+
+  // updateMany with userId: only changes the shift if it belongs to this user (same check as delete).
+  const { count } = await db.shift.updateMany({ where: { id, userId: user.id }, data: parsed.data });
+  if (count === 0) return { error: 'This shift no longer exists' };
+
+  revalidatePath('/dashboard');
+  return { ok: true };
+}
+
 export async function deleteShift(formData: FormData) {
   const user = await getCurrentUser();
   const id = String(formData.get('id') ?? '');
