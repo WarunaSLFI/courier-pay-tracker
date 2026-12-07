@@ -33,8 +33,12 @@ export default async function DashboardPage() {
   const since = new Date(Math.min(yearStart, chartStart));
 
   const [jobs, rows] = await Promise.all([getJobs(user.id), getShifts(user.id, since)]);
-  // Prisma returns money as Decimal; the pay math works on plain numbers.
-  const shifts = rows.map((s) => ({ ...s, pay: s.pay === null ? null : s.pay.toNumber() }));
+  // Prisma returns money and km as Decimal; the math and the edit form work on plain numbers.
+  const shifts = rows.map((s) => ({
+    ...s,
+    pay: s.pay === null ? null : s.pay.toNumber(),
+    km: s.km === null ? null : s.km.toNumber(),
+  }));
   const summary = summarizeHours(shifts, user, now);
   const pay = summarizePay(shifts, now);
   const weeks = weeklyTotals(shifts, now, CHART_WEEKS);
@@ -93,7 +97,7 @@ export default async function DashboardPage() {
 
         <section className="rounded-md border border-neutral-200 bg-white p-5">
           <h2 className="mb-3 text-lg font-semibold">Shifts this year</h2>
-          <ShiftList shifts={yearShifts} />
+          <ShiftList shifts={yearShifts} jobs={jobs} />
         </section>
       </main>
     </>
