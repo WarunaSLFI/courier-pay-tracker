@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { DEMO_WEEKS, demoShifts, zonedTime } from './demo';
+import { DEMO_WEEKS, demoCosts, demoShifts, zonedTime } from './demo';
 import { localDate, shiftHours, weekStart } from './hours';
-import { shiftSchema } from './schemas';
+import { costSchema, shiftSchema } from './schemas';
 
 describe('zonedTime', () => {
   test('uses Helsinki winter and summer time', () => {
@@ -64,5 +64,33 @@ describe('demoShifts', () => {
     expect(courier.slice(-2).map((s) => s.pay)).toEqual([null, null]);
     expect(courier.slice(0, -2).every((s) => s.pay !== null && s.pay > 0)).toBe(true);
     expect(shifts.filter((s) => s.job === 'paper').every((s) => s.pay !== null)).toBe(true);
+  });
+});
+
+describe('demoCosts', () => {
+  const now = new Date('2026-12-07T12:00:00Z');
+  const costs = demoCosts(now);
+
+  test('every cost would pass the cost form validation', () => {
+    const schema = costSchema('2026-12-07');
+    for (const c of costs) {
+      const result = schema.safeParse({
+        ...c,
+        amount: String(c.amount),
+        reimbursed: c.reimbursed ? 'on' : undefined,
+      });
+      expect(result.success).toBe(true);
+    }
+  });
+
+  test('has fuel every week, a phone bill every month and one cost that was paid back', () => {
+    expect(costs.filter((c) => c.category === 'fuel')).toHaveLength(DEMO_WEEKS - 1); // this Friday is still ahead
+    expect(costs.filter((c) => c.category === 'phone').map((c) => c.date)).toEqual([
+      '2026-09-01',
+      '2026-10-01',
+      '2026-11-01',
+      '2026-12-01',
+    ]);
+    expect(costs.filter((c) => c.reimbursed)).toHaveLength(1);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatEuro, hourlyRate, payTotals, summarizePay } from './pay';
+import { costTotal, formatEuro, hourlyRate, payTotals, summarizePay } from './pay';
 
 const shift = (start: string, end: string, pay: number | null) => ({
   startedAt: new Date(start),
@@ -34,7 +34,7 @@ describe('payTotals', () => {
       shift('2026-12-02T08:00:00Z', '2026-12-02T10:00:00Z', 30), // 2 h, €30
       shift('2026-12-03T08:00:00Z', '2026-12-03T18:00:00Z', null), // 10 h, no pay yet
     ]);
-    expect(totals).toEqual({ pay: 90, paidHours: 6, shiftsWithoutPay: 1, perHour: 15 });
+    expect(totals).toEqual({ pay: 90, paidHours: 6, shiftsWithoutPay: 1, perHour: 15, costs: 0, perHourAfterCosts: 15 });
   });
 
   test('a shift that paid nothing still counts its hours', () => {
@@ -51,6 +51,8 @@ describe('payTotals', () => {
       paidHours: 0,
       shiftsWithoutPay: 1,
       perHour: null,
+      costs: 0,
+      perHourAfterCosts: null,
     });
     expect(payTotals([]).perHour).toBeNull();
   });
@@ -88,5 +90,45 @@ describe('payTotals rounding', () => {
     const totals = payTotals([shift('2026-12-01T08:00:00Z', '2026-12-01T09:20:00Z', 20)]);
     expect(totals.paidHours).toBe(1.3);
     expect(totals.perHour).toBe(15);
+  });
+});
+
+describe('costs', () => {
+  test('only costs that were not reimbursed count, added in cents', () => {
+    expect(
+      costTotal([
+        { date: '2026-12-01', amount: 0.1, reimbursed: false },
+        { date: '2026-12-01', amount: 0.2, reimbursed: false },
+        { date: '2026-12-02', amount: 50, reimbursed: true },
+      ]),
+    ).toBe(0.3);
+  });
+
+  test('the rate after costs takes the costs off the pay, over the same hours', () => {
+    const totals = payTotals([shift('2026-12-01T08:00:00Z', '2026-12-01T12:00:00Z', 64)], 12);
+    expect(totals).toMatchObject({ pay: 64, perHour: 16, costs: 12, perHourAfterCosts: 13 });
+  });
+
+  test('costs bigger than the pay give a negative rate, not a hidden one', () => {
+    const totals = payTotals([shift('2026-12-01T08:00:00Z', '2026-12-01T10:00:00Z', 20)], 30);
+    expect(totals.perHourAfterCosts).toBe(-5);
+  });
+
+  test('without paid shifts there is no rate after costs either', () => {
+    expect(payTotals([], 25)).toMatchObject({ costs: 25, perHour: null, perHourAfterCosts: null });
+  });
+
+  test('summarizePay puts costs in this week and this year by their date', () => {
+    const now = new Date('2026-12-02T12:00:00Z'); // Wednesday
+    const summary = summarizePay([shift('2026-12-01T08:00:00Z', '2026-12-01T12:00:00Z', 64)], now, {
+      costs: [
+        { date: '2026-11-30', amount: 8, reimbursed: false }, // Monday this week
+        { date: '2026-11-29', amount: 20, reimbursed: false }, // Sunday last week
+        { date: '2026-12-01', amount: 15, reimbursed: true }, // paid back
+        { date: '2025-12-30', amount: 99, reimbursed: false }, // last year
+      ],
+    });
+    expect(summary.week).toMatchObject({ costs: 8, perHourAfterCosts: 14 });
+    expect(summary.year).toMatchObject({ costs: 28, perHourAfterCosts: 9 });
   });
 });

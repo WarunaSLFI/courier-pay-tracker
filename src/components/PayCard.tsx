@@ -26,6 +26,15 @@ export function PayCard({ label, totals }: { label: string; totals: PayTotals })
           </>
         )}
       </p>
+      {totals.costs > 0 && totals.perHourAfterCosts !== null && (
+        <p className="mt-1 text-sm text-neutral-600">
+          <span className="font-medium text-neutral-900">{formatEuro(totals.perHourAfterCosts)}</span> per hour after{' '}
+          {formatEuro(totals.costs)} costs
+        </p>
+      )}
+      {totals.costs > 0 && totals.perHourAfterCosts === null && (
+        <p className="mt-1 text-sm text-neutral-600">{formatEuro(totals.costs)} costs</p>
+      )}
       {note && <p className="mt-3 text-sm text-neutral-500">{note}</p>}
     </section>
   );

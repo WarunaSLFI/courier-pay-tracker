@@ -38,11 +38,25 @@ type ShiftInput = { start: string; end: string; pay?: string; km?: string; note?
 /** Fills in and sends the "Add a shift" form. Times are "HH:mm" today. */
 export async function addShift(page: Page, shift: ShiftInput) {
   const day = todayInHelsinki();
-  if (shift.job) await field(page, 'Job').selectOption({ label: shift.job });
-  await field(page, 'Start').fill(`${day}T${shift.start}`);
-  await field(page, 'End').fill(`${day}T${shift.end}`);
-  await field(page, /^Pay before tax/).fill(shift.pay ?? '');
-  await field(page, /^Km driven/).fill(shift.km ?? '');
-  await field(page, /^Note/).fill(shift.note ?? '');
-  await page.getByRole('button', { name: /^Add shift/ }).click();
+  const form = visible(page.getByRole('form', { name: 'Add a shift' }));
+  if (shift.job) await form.getByLabel('Job').selectOption({ label: shift.job });
+  await form.getByLabel('Start').fill(`${day}T${shift.start}`);
+  await form.getByLabel('End', { exact: true }).fill(`${day}T${shift.end}`);
+  await form.getByLabel(/^Pay before tax/).fill(shift.pay ?? '');
+  await form.getByLabel(/^Km driven/).fill(shift.km ?? '');
+  await form.getByLabel(/^Note/).fill(shift.note ?? '');
+  await form.getByRole('button', { name: /^Add shift/ }).click();
+}
+
+type CostInput = { amount: string; category?: string; date?: string; note?: string; paidBack?: boolean };
+
+/** Fills in and sends the "Add a cost" form. The date defaults to today. */
+export async function addCost(page: Page, cost: CostInput) {
+  const form = visible(page.getByRole('form', { name: 'Add a cost' }));
+  await form.getByLabel('Date').fill(cost.date ?? todayInHelsinki());
+  if (cost.category) await form.getByLabel('Category').selectOption({ label: cost.category });
+  await form.getByLabel('Amount, €').fill(cost.amount);
+  await form.getByLabel(/^Note/).fill(cost.note ?? '');
+  await form.getByLabel(/^Paid back by the employer/).setChecked(cost.paidBack ?? false);
+  await form.getByRole('button', { name: 'Add cost' }).click();
 }
